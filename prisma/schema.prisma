@@ -1,0 +1,190 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  healthAssessments HealthAssessment[]
+  contactMessages   ContactMessage[]
+  eyeDetections     EyeDetection[]
+  crtResults       CRTResults[]
+
+  @@map("users")
+}
+
+model HealthAssessment {
+  id                   Int       @id @default(autoincrement())
+  userId               Int       @map("user_id")
+  age                  Int
+  gender               String
+  hemoglobin           Float
+  mcv                  Float
+  mch                  Float
+  mchc                 Float
+  rdw                  Float
+  heightCm             Float     @map("height_cm")
+  weightKg             Float     @map("weight_kg")
+  bloodSugar           Float     @map("blood_sugar")
+  bpSystolic           Int       @map("bp_systolic")
+  bpDiastolic          Int       @map("bp_diastolic")
+  dietType             String    @map("diet_type")
+  ironIntake           String    @map("iron_intake")
+  vitaminCIntake       String    @map("vitamin_c_intake")
+  teaCoffeeIntake      String    @map("tea_coffee_intake")
+  smokingStatus        String    @map("smoking_status")
+  alcoholConsumption   String    @map("alcohol_consumption")
+  physicalActivity     String    @map("physical_activity")
+  menstrualIssues      String    @map("menstrual_issues")
+  chronicDisease       String    @map("chronic_disease")
+  fatigue              String
+  dizziness            String
+  hemoglobinTested     String    @map("hemoglobin_tested")
+  predictionResult     String    @map("prediction_result")
+  confidenceScore      Float?    @map("confidence_score")
+  assessmentDate       DateTime  @default(now()) @map("assessment_date")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eyeDetections EyeDetection[]
+  crtResults       CRTResults[]
+
+  @@map("health_assessment")
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  name      String
+  email     String
+  subject   String?
+  message   String
+  sentAt    DateTime @default(now()) @map("sent_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("contact_messages")
+}
+
+model AnalyticsSummary {
+  id             Int      @id @default(autoincrement())
+  totalAssessments Int     @default(0) @map("total_assessments")
+  positiveCases  Int      @default(0) @map("positive_cases")
+  negativeCases  Int      @default(0) @map("negative_cases")
+  lastUpdated    DateTime @default(now()) @map("last_updated")
+
+  @@map("analytics_summary")
+}
+
+model AnalyticsEvent {
+  id        Int      @id @default(autoincrement())
+  eventType String   @map("event_type")
+  page      String
+  userId    Int?     @map("user_id")
+  sessionId String?  @map("session_id")
+  userAgent String   @map("user_agent")
+  ipAddress String   @map("ip_address")
+  metadata  Json?    @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("analytics_events")
+}
+
+model EyeDetection {
+  id                Int       @id @default(autoincrement())
+  userId            Int?      @map("user_id")
+  assessmentId      Int?      @map("assessment_id")
+  imageName         String    @map("image_name")
+  imagePath         String    @map("image_path")
+  imageAnalysis     Json?     @map("image_analysis") // Store analysis results
+  conjunctivaColor  String?   @map("conjunctiva_color") // pale, pink, normal
+  pallorScore       Float?    @map("pallor_score") // 0-100 score
+  anemiaPrediction  String    @map("anemia_prediction") // Anemic, Non-Anemic, Possible
+  confidenceScore   Float     @map("confidence_score")
+  detectionMethod   String    @map("detection_method") // image_analysis, manual
+  notes             String?
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  user         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assessment   HealthAssessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+
+  @@map("eye_detections")
+}
+
+model ContactLeads {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  phone     String?
+  source    String?  @default("website") // website, form, referral, etc.
+  status    String   @default("active") // active, contacted, converted, archived
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("contact_leads")
+}
+
+model Contacts {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("contacts")
+}
+
+model CRTResults {
+  id                Int       @id @default(autoincrement())
+  userId            Int?      @map("user_id")
+  assessmentId      Int?      @map("assessment_id")
+  predictionResult  String?   @map("prediction_result") // Anemic, Non-Anemic, Possible
+  assessmentDate    DateTime? @map("assessment_date")
+  hemoglobin        Float     @map("hemoglobin") // g/dL
+  hematocrit       Float     @map("hematocrit") // % of blood volume
+  rbcCount          Float     @map("rbc_count") // million cells/µL
+  wbcCount          Float     @map("wbc_count") // thousand cells/µL
+  plateletCount     Float     @map("platelet_count") // thousand cells/µL
+  mcv               Float     @map("mcv") // Mean Corpuscular Volume (fL)
+  mch               Float     @map("mch") // Mean Corpuscular Hemoglobin (pg)
+  mchc              Float     @map("mchc") // Mean Corpuscular Hemoglobin Concentration (g/dL)
+  rdw               Float     @map("rdw") // Red Cell Distribution Width (%)
+  iron              Float     @map("iron") // µg/dL
+  ferritin          Float     @map("ferritin") // ng/mL
+  vitaminB12        Float     @map("vitamin_b12") // pg/mL
+  folate            Float     @map("folate") // ng/mL
+  tibc              Float     @map("tibc") // Total Iron Binding Capacity (µg/dL)
+  uiBC              Float     @map("uibc") // Unsaturated Iron Binding Capacity (µg/dL)
+  transferrinSat     Float     @map("transferrin_sat") // %
+  crp               Float     @map("crp") // C-reactive protein (mg/L)
+  esr               Float     @map("esr") // Erythrocyte Sedimentation Rate (mm/hr)
+  reticulocyteCount Float     @map("reticulocyte_count") // %
+  anemiaType        String    @map("anemia_type") // microcytic, macrocytic, normocytic, etc.
+  severity          String    @map("severity") // mild, moderate, severe
+  notes             String?
+  testDate         DateTime  @default(now()) @map("test_date")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  user         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assessment   HealthAssessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
+
+  @@map("crt_results")
+}
